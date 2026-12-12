@@ -1,0 +1,6 @@
+{
+  "name": "SYQR",
+  "description": "SYQR (SMART YOUR QR) — Universal smart code technology supporting standard QR and the Starmoon-inspired SYQR format with encoder, decoder, scanner, design studio, and dynamic cloud QR management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

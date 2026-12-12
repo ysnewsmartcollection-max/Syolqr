@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated SYQR user profile and subscription tier",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "plan": { "type": "string", "enum": ["free", "pro", "enterprise"] },
+        "analyticsConsent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "role", "plan", "analyticsConsent", "createdAt", "updatedAt"]
+    },
+    "DynamicQrRecord": {
+      "title": "DynamicQrRecord",
+      "description": "Cloud-managed dynamic QR destination, expiry, password gate, and campaign metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "shortCode": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "codeFormat": { "type": "string", "enum": ["STANDARD_QR", "SYQR_STARMOON"] },
+        "destinationUrl": { "type": "string" },
+        "businessName": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "campaignName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "expiresAtEpochMs": { "type": "integer" },
+        "passwordProtected": { "type": "boolean" },
+        "passwordHash": { "type": "string" },
+        "scanCount": { "type": "integer" },
+        "sharedWithEmails": { "type": "array" },
+        "signatureHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "shortCode", "title", "category", "codeFormat", "destinationUrl", "active", "expiresAtEpochMs", "passwordProtected", "scanCount", "sharedWithEmails", "createdAt", "updatedAt"]
+    },
+    "DynamicResolutionRecord": {
+      "title": "DynamicResolutionRecord",
+      "description": "Resolution lookup record keyed by shortCode for scanning dynamic QRs",
+      "type": "object",
+      "properties": {
+        "qrId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "destinationUrl": { "type": "string" },
+        "businessName": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "campaignName": { "type": "string" },
+        "active": { "type": "boolean" },
+        "expiresAtEpochMs": { "type": "integer" },
+        "passwordProtected": { "type": "boolean" },
+        "passwordHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["qrId", "ownerId", "title", "destinationUrl", "active", "expiresAtEpochMs", "passwordProtected", "createdAt", "updatedAt"]
+    },
+    "ScanAnalyticsEvent": {
+      "title": "ScanAnalyticsEvent",
+      "description": "Consented scan telemetry event for a dynamic QR",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "scannerUid": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "osVersion": { "type": "string" },
+        "regionLabel": { "type": "string" },
+        "consentGranted": { "type": "boolean" },
+        "scannedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "scannerUid", "deviceModel", "osVersion", "regionLabel", "consentGranted", "scannedAt"]
+    },
+    "SavedCodeRecord": {
+      "title": "SavedCodeRecord",
+      "description": "User's saved static QR and SYQR codes with design metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "qrType": { "type": "string" },
+        "codeFormat": { "type": "string", "enum": ["STANDARD_QR", "SYQR_STARMOON"] },
+        "payload": { "type": "string" },
+        "fgColorHex": { "type": "string" },
+        "bgColorHex": { "type": "string" },
+        "eccLevel": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "encrypted": { "type": "boolean" },
+        "signed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "qrType", "codeFormat", "payload", "fgColorHex", "bgColorHex", "eccLevel", "favorite", "encrypted", "signed", "createdAt", "updatedAt"]
+    },
+    "CloudScanRecord": {
+      "title": "CloudScanRecord",
+      "description": "Cloud-synced scan history entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "codeFormat": { "type": "string" },
+        "qrType": { "type": "string" },
+        "rawPayload": { "type": "string" },
+        "securitySummary": { "type": "string" },
+        "threatLevel": { "type": "string" },
+        "favorite": { "type": "boolean" },
+        "scannedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "codeFormat", "qrType", "rawPayload", "securitySummary", "threatLevel", "favorite", "scannedAt"]
+    },
+    "AuditLogRecord": {
+      "title": "AuditLogRecord",
+      "description": "Security audit log event",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARN", "ALERT"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "targetId", "details", "severity", "createdAt"]
+    },
+    "SupportTicketRecord": {
+      "title": "SupportTicketRecord",
+      "description": "User help and support request",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "subject", "message", "status", "adminReply", "createdAt", "updatedAt"]
+    },
+    "AdminSystemConfig": {
+      "title": "AdminSystemConfig",
+      "description": "Admin-managed system limits and platform health settings",
+      "type": "object",
+      "properties": {
+        "maxDynamicQrsFree": { "type": "integer" },
+        "allowExperimentalSyqr": { "type": "boolean" },
+        "minAppVersion": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" },
+        "announcement": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["maxDynamicQrsFree", "allowExperimentalSyqr", "minAppVersion", "maintenanceMode", "announcement", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/users/{userId}/saved_codes/{codeId}": {
+      "schema": { "$ref": "#/entities/SavedCodeRecord" },
+      "description": "User saved static and SYQR codes"
+    },
+    "/users/{userId}/scan_history/{scanId}": {
+      "schema": { "$ref": "#/entities/CloudScanRecord" },
+      "description": "User synced scan history"
+    },
+    "/dynamic_qrs/{qrId}": {
+      "schema": { "$ref": "#/entities/DynamicQrRecord" },
+      "description": "Dynamic QR records owned by users"
+    },
+    "/dynamic_qrs/{qrId}/analytics/{eventId}": {
+      "schema": { "$ref": "#/entities/ScanAnalyticsEvent" },
+      "description": "Dynamic QR scan analytics events"
+    },
+    "/dynamic_resolutions/{shortCode}": {
+      "schema": { "$ref": "#/entities/DynamicResolutionRecord" },
+      "description": "Dynamic QR short-code resolution records"
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogRecord" },
+      "description": "Security audit trail"
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicketRecord" },
+      "description": "User support requests"
+    },
+    "/admin_config/{configId}": {
+      "schema": { "$ref": "#/entities/AdminSystemConfig" },
+      "description": "Admin configuration and limits"
+    }
+  }
+}

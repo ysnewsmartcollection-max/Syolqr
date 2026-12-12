@@ -1,0 +1,344 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'ysnewsmartcollection@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.role in ['user', 'admin'] &&
+             data.plan in ['free', 'pro', 'enterprise'] &&
+             data.analyticsConsent is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDynamicQr(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.shortCode) && data.shortCode.size() >= 4 && data.shortCode.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.codeFormat in ['STANDARD_QR', 'SYQR_STARMOON'] &&
+             data.destinationUrl is string && data.destinationUrl.size() >= 1 && data.destinationUrl.size() <= 1000 &&
+             (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 120)) &&
+             (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+             (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 120)) &&
+             (!('campaignName' in data) || (data.campaignName is string && data.campaignName.size() <= 80)) &&
+             data.active is bool &&
+             data.expiresAtEpochMs is int && data.expiresAtEpochMs >= 0 &&
+             data.passwordProtected is bool &&
+             (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() <= 128)) &&
+             data.scanCount is int && data.scanCount >= 0 &&
+             data.sharedWithEmails is list && data.sharedWithEmails.size() <= 10 &&
+             (data.sharedWithEmails.size() == 0 || data.sharedWithEmails[0] is string) &&
+             (!('signatureHex' in data) || (data.signatureHex is string && data.signatureHex.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidResolution(data) {
+      return data.qrId is string && isValidId(data.qrId) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.destinationUrl is string && data.destinationUrl.size() >= 1 && data.destinationUrl.size() <= 1000 &&
+             (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 120)) &&
+             (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+             (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() <= 120)) &&
+             (!('campaignName' in data) || (data.campaignName is string && data.campaignName.size() <= 80)) &&
+             data.active is bool &&
+             data.expiresAtEpochMs is int && data.expiresAtEpochMs >= 0 &&
+             data.passwordProtected is bool &&
+             (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScanAnalytics(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.scannerUid is string && data.scannerUid.size() >= 1 && data.scannerUid.size() <= 128 &&
+             data.deviceModel is string && data.deviceModel.size() <= 80 &&
+             data.osVersion is string && data.osVersion.size() <= 40 &&
+             data.regionLabel is string && data.regionLabel.size() <= 80 &&
+             data.consentGranted is bool &&
+             data.scannedAt is timestamp && data.scannedAt <= request.time;
+    }
+
+    function isValidSavedCode(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.qrType is string && data.qrType.size() >= 1 && data.qrType.size() <= 40 &&
+             data.codeFormat in ['STANDARD_QR', 'SYQR_STARMOON'] &&
+             data.payload is string && data.payload.size() >= 1 && data.payload.size() <= 4000 &&
+             data.fgColorHex is string && data.fgColorHex.size() <= 12 &&
+             data.bgColorHex is string && data.bgColorHex.size() <= 12 &&
+             data.eccLevel is string && data.eccLevel.size() <= 20 &&
+             data.favorite is bool &&
+             data.encrypted is bool &&
+             data.signed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudScan(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.codeFormat is string && data.codeFormat.size() >= 1 && data.codeFormat.size() <= 40 &&
+             data.qrType is string && data.qrType.size() >= 1 && data.qrType.size() <= 40 &&
+             data.rawPayload is string && data.rawPayload.size() >= 1 && data.rawPayload.size() <= 4000 &&
+             data.securitySummary is string && data.securitySummary.size() <= 120 &&
+             data.threatLevel is string && data.threatLevel.size() <= 30 &&
+             data.favorite is bool &&
+             data.scannedAt is timestamp && data.scannedAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.targetId is string && data.targetId.size() <= 128 &&
+             data.details is string && data.details.size() <= 400 &&
+             data.severity in ['INFO', 'WARN', 'ALERT'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1500 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.adminReply is string && data.adminReply.size() <= 1500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.maxDynamicQrsFree is int && data.maxDynamicQrsFree >= 1 && data.maxDynamicQrsFree <= 10000 &&
+             data.allowExperimentalSyqr is bool &&
+             data.minAppVersion is string && data.minAppVersion.size() >= 1 && data.minAppVersion.size() <= 20 &&
+             data.maintenanceMode is bool &&
+             data.announcement is string && data.announcement.size() <= 300 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'user' &&
+                       incoming().plan == 'free' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'plan', 'analyticsConsent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'plan', 'analyticsConsent', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() || (
+                           request.auth.uid == userId &&
+                           incoming().role == existing().role &&
+                           incoming().plan == existing().plan &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'analyticsConsent', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin();
+
+      match /saved_codes/{codeId} {
+        allow get: if isSignedIn() && isValidId(codeId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(codeId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'qrType', 'codeFormat', 'payload', 'fgColorHex', 'bgColorHex', 'eccLevel', 'favorite', 'encrypted', 'signed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'qrType', 'codeFormat', 'payload', 'fgColorHex', 'bgColorHex', 'eccLevel', 'favorite', 'encrypted', 'signed', 'createdAt', 'updatedAt']) &&
+                         isValidSavedCode(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(codeId) &&
+                         request.auth.uid == userId &&
+                         isValidSavedCode(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'fgColorHex', 'bgColorHex', 'favorite', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(codeId) && request.auth.uid == userId;
+      }
+
+      match /scan_history/{scanId} {
+        allow get: if isSignedIn() && isValidId(scanId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(scanId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'codeFormat', 'qrType', 'rawPayload', 'securitySummary', 'threatLevel', 'favorite', 'scannedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'codeFormat', 'qrType', 'rawPayload', 'securitySummary', 'threatLevel', 'favorite', 'scannedAt']) &&
+                         isValidCloudScan(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(scanId) &&
+                         request.auth.uid == userId &&
+                         isValidCloudScan(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().scannedAt == existing().scannedAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['favorite']);
+        allow delete: if isSignedIn() && isValidId(scanId) && request.auth.uid == userId;
+      }
+    }
+
+    match /dynamic_qrs/{qrId} {
+      allow get: if isSignedIn() && isValidId(qrId) && (
+        existing().userId == request.auth.uid ||
+        (request.auth.token.email_verified == true && request.auth.token.email in existing().sharedWithEmails) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().userId == request.auth.uid ||
+        (request.auth.token.email_verified == true && request.auth.token.email in existing().sharedWithEmails) ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(qrId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().scanCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'shortCode', 'title', 'category', 'codeFormat', 'destinationUrl', 'active', 'expiresAtEpochMs', 'passwordProtected', 'scanCount', 'sharedWithEmails', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'shortCode', 'title', 'category', 'codeFormat', 'destinationUrl', 'businessName', 'contactPhone', 'contactEmail', 'campaignName', 'active', 'expiresAtEpochMs', 'passwordProtected', 'passwordHash', 'scanCount', 'sharedWithEmails', 'signatureHex', 'createdAt', 'updatedAt']) &&
+                       isValidDynamicQr(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(qrId) &&
+                       isValidDynamicQr(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().shortCode == existing().shortCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'title', 'category', 'codeFormat', 'destinationUrl',
+                            'businessName', 'contactPhone', 'contactEmail', 'campaignName',
+                            'active', 'expiresAtEpochMs', 'passwordProtected', 'passwordHash',
+                            'sharedWithEmails', 'signatureHex', 'updatedAt'
+                          ])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['scanCount', 'updatedAt']) &&
+                          incoming().scanCount == existing().scanCount + 1)
+                       );
+      allow delete: if isSignedIn() && isValidId(qrId) && (existing().userId == request.auth.uid || isAdmin());
+
+      match /analytics/{eventId} {
+        allow get: if isSignedIn() && isValidId(qrId) && isValidId(eventId) && (existing().ownerId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() &&
+                         isValidId(qrId) &&
+                         isValidId(eventId) &&
+                         incoming().scannerUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/dynamic_qrs/$(qrId)) &&
+                         incoming().ownerId == get(/databases/$(database)/documents/dynamic_qrs/$(qrId)).data.userId &&
+                         incoming().keys().hasAll(['ownerId', 'scannerUid', 'deviceModel', 'osVersion', 'regionLabel', 'consentGranted', 'scannedAt']) &&
+                         incoming().keys().hasOnly(['ownerId', 'scannerUid', 'deviceModel', 'osVersion', 'regionLabel', 'consentGranted', 'scannedAt']) &&
+                         isValidScanAnalytics(incoming());
+        allow update, delete: if false;
+      }
+    }
+
+    match /dynamic_resolutions/{shortCode} {
+      allow get: if isSignedIn() && isValidId(shortCode);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       isValidId(shortCode) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['qrId', 'ownerId', 'title', 'destinationUrl', 'active', 'expiresAtEpochMs', 'passwordProtected', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['qrId', 'ownerId', 'title', 'destinationUrl', 'businessName', 'contactPhone', 'contactEmail', 'campaignName', 'active', 'expiresAtEpochMs', 'passwordProtected', 'passwordHash', 'createdAt', 'updatedAt']) &&
+                       isValidResolution(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(shortCode) &&
+                       isValidResolution(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().qrId == existing().qrId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (existing().ownerId == request.auth.uid || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'destinationUrl', 'businessName', 'contactPhone',
+                         'contactEmail', 'campaignName', 'active', 'expiresAtEpochMs',
+                         'passwordProtected', 'passwordHash', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && isValidId(shortCode) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'action', 'targetId', 'details', 'severity', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'action', 'targetId', 'details', 'severity', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().adminReply == '' &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       isValidSupportTicket(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /admin_config/{configId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() &&
+                               isValidId(configId) &&
+                               incoming().keys().hasAll(['maxDynamicQrsFree', 'allowExperimentalSyqr', 'minAppVersion', 'maintenanceMode', 'announcement', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['maxDynamicQrsFree', 'allowExperimentalSyqr', 'minAppVersion', 'maintenanceMode', 'announcement', 'updatedAt']) &&
+                               isValidAdminConfig(incoming());
+      allow delete: if isAdmin();
+    }
+  }
+}
